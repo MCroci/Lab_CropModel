@@ -350,7 +350,7 @@ Compilare una tabella con almeno queste colonne per ciascuno scenario:
 ### Soluzione 6
 
 1. FTSW = (110−70)/(190−70) = 40/120 ≈ **0,33**.
-2. **Sì**, stress moderato–significativo (FTSW sotto soglia tipica 0,25–0,30).
+2. **No**, non ancora: 0,33 è **sopra** la soglia 0,25, quindi WSFG = 1 e la crescita non è ridotta. Ma la soglia è vicina: mancano 10 mm (W = 100 mm).
 3. **ARID aumenta**: meno acqua disponibile → traspirazione effettiva minore rispetto alla domanda.
 
 ---

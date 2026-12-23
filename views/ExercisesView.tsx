@@ -67,7 +67,7 @@ export const ExercisesView: React.FC = () => {
       ],
       steps: [
         {
-          description: 'Importa prima un meteo reale/climatico (ERA5 o Climate). Poi genera dati osservati sintetici: esegui una simulazione con RUE=3.5 e aggiungi rumore gaussiano (σ≈150-200 kg/ha).',
+          description: 'Importa prima un meteo reale/climatico (ERA5 o Climate). Poi genera dati osservati sintetici: esegui una simulazione con RUE=3.5 e aggiungi rumore gaussiano (σ≈150-200 g/m²).',
           where: `${WHERE.calibrazione} Regola RUE dagli slider se richiesto (Menu → Panoramica preset o Biomassa); nella stessa vista Calibrazione usa il pulsante «1. Genera Dati Osservati».`,
           hint: 'Vai alla vista Calibrazione (menu Analisi e Validazione), clicca "Genera Osservazioni Sintetiche"'
         },
@@ -87,7 +87,7 @@ export const ExercisesView: React.FC = () => {
           solution: 'Il valore ottimale dovrebbe essere vicino a 3.5 (il valore "vero" usato per generare i dati)'
         }
       ],
-      solution: 'Il valore ottimale di RUE dovrebbe essere circa 3.5 g/MJ, che corrisponde al valore utilizzato per generare i dati sintetici. Il RMSE minimo dovrebbe essere circa 200 kg/ha (il rumore aggiunto).',
+      solution: 'Il valore ottimale di RUE dovrebbe essere circa 3.5 g/MJ, che corrisponde al valore utilizzato per generare i dati sintetici. Il RMSE minimo dovrebbe essere vicino al rumore aggiunto (σ, in g/m²).',
       completed: false
     },
     {
@@ -316,7 +316,7 @@ export const ExercisesView: React.FC = () => {
         {
           description: 'FTSW = (W - W_wp)/(W_fc - W_wp). Se W=120 mm, W_wp=80, W_fc=200: qual è FTSW?',
           where: 'Calcolo a mano; in app i valori W sono in Bilancio Idrico (grafici/tabella).',
-          solution: 'FTSW = (120-80)/(200-80) = 40/120 = 0.33'
+          solution: 'FTSW = (120-80)/(200-80) = 40/120 = 0.33. Con soglia 0.25 non c\'è ancora stress.'
         },
         {
           description: 'A quale valore di FTSW si considera critico lo stress idrico per molte colture?',
@@ -507,7 +507,7 @@ export const ExercisesView: React.FC = () => {
         {
           description: 'Aumenta il rumore a σ=300. Come cambiano RMSE e R²?',
           where: WHERE.validazione,
-          solution: 'RMSE aumenta (~300 kg/ha); R² diminuisce (maggiore scatter tra oss e sim)'
+          solution: 'RMSE aumenta (~250 g/m²: meno di σ, perché le osservazioni negative sono portate a zero); R² diminuisce (maggiore scatter tra oss e sim)'
         },
         {
           description: 'Cosa indica un bias positivo? E uno negativo?',
@@ -515,7 +515,7 @@ export const ExercisesView: React.FC = () => {
           solution: 'Bias > 0: il modello sovrastima sistematicamente. Bias < 0: sottostima.'
         }
       ],
-      solution: 'R² vicino a 1 = ottimo adattamento. RMSE in unità della variabile (kg/ha). nRMSE < 10% = eccellente. Bias indica errore sistematico.',
+      solution: 'R² vicino a 1 = ottimo adattamento. RMSE in unità della variabile (g/m²). nRMSE < 10% = eccellente. Bias indica errore sistematico.',
       completed: false
     },
     {
@@ -835,7 +835,7 @@ export const ExercisesView: React.FC = () => {
           solution: 'Il mais (C4) ha generalmente maggiore efficienza idrica e resilienza allo stress, grazie alla fotosintesi C4 che riduce la traspirazione'
         }
       ],
-      solution: 'Il mais (C4) mostra generalmente: 1) Biomassa finale più alta (RUE ~3.8 vs ~2.2 per frumento), 2) ARID mediamente più basso a parità di condizioni, 3) maggiore resilienza allo stress idrico. Il frumento (C3) è spesso più sensibile in scenari siccitosi.',
+      solution: 'Il mais (C4) mostra generalmente: 1) Biomassa finale più alta (RUE ~3.5 vs ~2.2 per frumento), 2) ARID mediamente più basso a parità di condizioni, 3) maggiore resilienza allo stress idrico. Il frumento (C3) è spesso più sensibile in scenari siccitosi.',
       completed: false
     }
   ];

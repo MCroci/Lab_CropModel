@@ -147,10 +147,10 @@ export const ResponseFunctionsView: React.FC = () => {
               </div>
             )}
             {tempShape === 'triangular' && (
-              <MathFormula formula="f = \\frac{T-T_{base}}{T_{opt}-T_{base}} \\cdot \\frac{T_{max}-T}{T_{max}-T_{opt}}" display className="block" />
+              <MathFormula formula="f = \frac{T-T_{base}}{T_{opt}-T_{base}} \cdot \frac{T_{max}-T}{T_{max}-T_{opt}}" display className="block" />
             )}
             {tempShape === 'beta' && (
-              <MathFormula formula="f = \\frac{T-T_{base}}{T_{opt}-T_{base}} \\left(\\frac{T_{max}-T}{T_{max}-T_{opt}}\\right)^{\\frac{T_{opt}-T_{base}}{T_{max}-T_{opt}}}" display className="block" />
+              <MathFormula formula="f = \frac{T-T_{base}}{T_{opt}-T_{base}} \left(\frac{T_{max}-T}{T_{max}-T_{opt}}\right)^{\frac{T_{opt}-T_{base}}{T_{max}-T_{opt}}}" display className="block" />
             )}
           </div>
         </div>
@@ -199,7 +199,7 @@ export const ResponseFunctionsView: React.FC = () => {
       {/* 3. Beer-Lambert FINT */}
       <Card title="3. Intercettazione Radiativa: Legge di Beer-Lambert (FINT)" className="border-l-4 border-l-amber-500" headerAction={<Sun className="text-amber-500" />}>
         <p className="text-sm text-gray-700 mb-3">
-          Frazione di PAR intercettata dal canopy. <MathFormula formula="F_{int} = 1 - e^{-k \\cdot LAI}" />.
+          Frazione di PAR intercettata dal canopy. <MathFormula formula="F_{int} = 1 - e^{-k \cdot LAI}" />.
         </p>
         <div className="flex gap-4 mb-4">
           <Slider label="K (KPAR)" value={KPAR} min={0.3} max={1.0} step={0.05} onChange={setKPAR} className="max-w-xs" />
@@ -251,7 +251,7 @@ export const ResponseFunctionsView: React.FC = () => {
             Ritenzione massima potenziale <span className="font-medium">S</span> (mm) dal Curve Number:
             <MathFormula formula="S = 254(100/CN - 1)" />{' '}
             Runoff giornaliero da precipitazione <span className="font-medium">P</span> (mm):
-            <MathFormula formula="RO = \\frac{(P - 0.2S)^2}{P + 0.8S}" /> se{' '}
+            <MathFormula formula="RO = \frac{(P - 0.2S)^2}{P + 0.8S}" /> se{' '}
             <span className="font-medium">P &gt; 0.2S</span>.
           </p>
           <ul className="list-disc list-inside text-gray-600 space-y-1 ml-1">

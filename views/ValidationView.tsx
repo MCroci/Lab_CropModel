@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ScatterChart, Scatter } from 'recharts';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ScatterChart, Scatter, ReferenceLine } from 'recharts';
 import { CHART_MARGIN } from '../utils/chartMargins';
 import { Card, Button, Slider } from '../components/UI';
 import { useSimulation } from '../context/SimulationContext';
@@ -24,7 +24,8 @@ export const ValidationView: React.FC = () => {
     if (simulationResults.length === 0) return [];
     
     return simulationResults.map((sim, index) => {
-      const noise = (Math.random() - 0.5) * 2 * noiseLevel;
+      // Rumore gaussiano con deviazione standard σ, come nella vista Calibrazione
+      const noise = noiseLevel * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
       return {
         day: sim.day,
         biomass_obs: Math.max(0, sim.B + noise),
@@ -97,6 +98,8 @@ export const ValidationView: React.FC = () => {
     simulato: selectedMetric === 'biomass' ? d.biomass_sim : d.lai_sim
   }));
 
+  const maxSim = Math.max(0, ...scatterData.map(d => d.simulato));
+
   return (
     <div className="space-y-6">
       <Card title="Validazione del Modello">
@@ -127,7 +130,7 @@ export const ValidationView: React.FC = () => {
                 onChange={(e) => setSelectedMetric(e.target.value as 'biomass' | 'lai')}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2"
               >
-                <option value="biomass">Biomassa (kg/ha)</option>
+                <option value="biomass">Biomassa (g/m²)</option>
                 <option value="lai">LAI (m²/m²)</option>
               </select>
             </div>
@@ -143,7 +146,7 @@ export const ValidationView: React.FC = () => {
                 max={500}
                 step={10}
                 onChange={setNoiseLevel}
-                unit="kg/ha"
+                unit="g/m²"
                 description="Simula l'incertezza nelle misurazioni sperimentali"
               />
             </div>
@@ -155,7 +158,7 @@ export const ValidationView: React.FC = () => {
                   <span className="text-gray-600">RMSE:</span>
                   <span className="font-semibold">
                     {selectedMetric === 'biomass' 
-                      ? `${metrics.rmse.toFixed(1)} kg/ha`
+                      ? `${metrics.rmse.toFixed(1)} g/m²`
                       : `${metrics.rmse.toFixed(3)} m²/m²`
                     }
                   </span>
@@ -178,7 +181,7 @@ export const ValidationView: React.FC = () => {
                   <span className="text-gray-600">MAE:</span>
                   <span className="font-semibold">
                     {selectedMetric === 'biomass' 
-                      ? `${metrics.mae.toFixed(1)} kg/ha`
+                      ? `${metrics.mae.toFixed(1)} g/m²`
                       : `${metrics.mae.toFixed(3)} m²/m²`
                     }
                   </span>
@@ -187,7 +190,7 @@ export const ValidationView: React.FC = () => {
                   <span className="text-gray-600">Bias:</span>
                   <span className={`font-semibold ${metrics.bias > 0 ? 'text-red-600' : 'text-green-600'}`}>
                     {selectedMetric === 'biomass' 
-                      ? `${metrics.bias > 0 ? '+' : ''}${metrics.bias.toFixed(1)} kg/ha`
+                      ? `${metrics.bias > 0 ? '+' : ''}${metrics.bias.toFixed(1)} g/m²`
                       : `${metrics.bias > 0 ? '+' : ''}${metrics.bias.toFixed(3)} m²/m²`
                     }
                   </span>
@@ -207,7 +210,7 @@ export const ValidationView: React.FC = () => {
                   dataKey="day" 
                   label={{ value: `Giorno (Semina: giorno ${sowingDay})`, position: 'insideBottom', offset: 0 }} 
                 />
-                <YAxis label={{ value: selectedMetric === 'biomass' ? 'Biomassa (kg/ha)' : 'LAI (m²/m²)', angle: -90, position: 'insideLeft' }} />
+                <YAxis label={{ value: selectedMetric === 'biomass' ? 'Biomassa (g/m²)' : 'LAI (m²/m²)', angle: -90, position: 'insideLeft' }} />
                 <Tooltip />
                 <Legend />
                 <Line type="monotone" dataKey="Osservato" stroke="#ef4444" strokeWidth={2} dot={false} />
@@ -224,24 +227,22 @@ export const ValidationView: React.FC = () => {
                   type="number" 
                   dataKey="osservato" 
                   name="Osservato"
-                  label={{ value: selectedMetric === 'biomass' ? 'Biomassa Osservata (kg/ha)' : 'LAI Osservato (m²/m²)', position: 'insideBottom', offset: 0 }}
+                  label={{ value: selectedMetric === 'biomass' ? 'Biomassa Osservata (g/m²)' : 'LAI Osservato (m²/m²)', position: 'insideBottom', offset: 0 }}
                 />
                 <YAxis 
                   type="number" 
                   dataKey="simulato" 
                   name="Simulato"
-                  label={{ value: selectedMetric === 'biomass' ? 'Biomassa Simulata (kg/ha)' : 'LAI Simulato (m²/m²)', angle: -90, position: 'insideLeft' }}
+                  label={{ value: selectedMetric === 'biomass' ? 'Biomassa Simulata (g/m²)' : 'LAI Simulato (m²/m²)', angle: -90, position: 'insideLeft' }}
                 />
                 <Tooltip cursor={{ strokeDasharray: '3 3' }} />
                 <Scatter data={scatterData} fill="#3b82f6" />
                 {/* Linea 1:1 */}
-                <Line 
-                  type="linear" 
-                  dataKey="osservato" 
-                  stroke="#ef4444" 
-                  strokeWidth={2} 
+                <ReferenceLine
+                  segment={[{ x: 0, y: 0 }, { x: maxSim, y: maxSim }]}
+                  stroke="#ef4444"
+                  strokeWidth={2}
                   strokeDasharray="5 5"
-                  dot={false}
                 />
               </ScatterChart>
             </ResponsiveContainer>

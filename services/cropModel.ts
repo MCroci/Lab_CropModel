@@ -232,6 +232,16 @@ export const simulateCrop = (weather: DailyWeather[], params: CropParams): Simul
   return simulateCropAndWater(weather, params, neutralSoil).crop;
 };
 
+/**
+ * RMSE della biomassa su TUTTI i giorni osservati. La simulazione si ferma alla maturazione:
+ * da lì in poi la biomassa resta costante. Senza questo, un ciclo corto verrebbe giudicato su meno giorni.
+ */
+export const biomassRMSE = (sim: SimulationStep[], obs: { B_obs: number }[]): number => {
+  if (sim.length === 0 || obs.length === 0) return NaN;
+  const sse = obs.reduce((sum, o, i) => sum + (sim[Math.min(i, sim.length - 1)].B - o.B_obs) ** 2, 0);
+  return Math.sqrt(sse / obs.length);
+};
+
 /** Water standalone (con LAI esterno, es. SeedEmergenceView) - include SCS e FTSW */
 export const simulateSoilWater = (weather: DailyWeather[], soilPar: SoilParams, laiSeries: number[]): WaterStep[] => {
   let W = soilPar.W0;

@@ -88,12 +88,12 @@ export const ConceptsView: React.FC = () => {
       { name: 'CTU', value: currentDayData?.CTU_State.toFixed(1), unit: '°C·d', description: 'Accumulo cumulativo di gradi giorno' },
       { name: 'NDS', value: simulationResults[currentDay]?.NDS.toFixed(3), unit: '', description: 'Stadio di sviluppo normalizzato (0-1)' },
       { name: 'LAI', value: currentDayData?.LAI_State.toFixed(2), unit: 'm²/m²', description: 'Area fogliare attuale' },
-      { name: 'Biomassa', value: currentDayData?.Biomassa_State.toFixed(0), unit: 'kg/ha', description: 'Biomassa totale accumulata' },
+      { name: 'Biomassa', value: currentDayData?.Biomassa_State.toFixed(0), unit: 'g/m²', description: 'Biomassa totale accumulata' },
       { name: 'W (Acqua suolo)', value: '120', unit: 'mm', description: 'Contenuto idrico del suolo' }
     ],
     flow: [
       { name: 'DTU', value: currentDayData?.DTU_Flow.toFixed(1), unit: '°C·d/giorno', description: 'Incremento giornaliero di gradi giorno' },
-      { name: 'dB', value: currentDayData?.dB_Flow.toFixed(1), unit: 'kg/ha/giorno', description: 'Incremento giornaliero di biomassa' },
+      { name: 'dB', value: currentDayData?.dB_Flow.toFixed(1), unit: 'g/m²/giorno', description: 'Incremento giornaliero di biomassa' },
       { name: 'dLAI', value: currentDayData?.dLAI_Flow.toFixed(3), unit: 'm²/m²/giorno', description: 'Variazione giornaliera di LAI' },
       { name: 'ET', value: '4.2', unit: 'mm/giorno', description: 'Evapotraspirazione giornaliera' }
     ],
@@ -314,7 +314,7 @@ export const ConceptsView: React.FC = () => {
                   </div>
                   <div className="flex justify-between p-2 bg-blue-100 rounded">
                     <span className="text-sm">Biomassa:</span>
-                    <span className="font-bold">{currentDayData?.Biomassa_State.toFixed(0)} kg/ha</span>
+                    <span className="font-bold">{currentDayData?.Biomassa_State.toFixed(0)} g/m²</span>
                   </div>
                   <div className="flex justify-between p-2 bg-blue-100 rounded">
                     <span className="text-sm">LAI:</span>
@@ -331,7 +331,7 @@ export const ConceptsView: React.FC = () => {
                   </div>
                   <div className="flex justify-between p-2 bg-red-100 rounded">
                     <span className="text-sm">dB:</span>
-                    <span className="font-bold">{currentDayData?.dB_Flow.toFixed(1)} kg/ha/giorno</span>
+                    <span className="font-bold">{currentDayData?.dB_Flow.toFixed(1)} g/m²/giorno</span>
                   </div>
                   <div className="flex justify-between p-2 bg-red-100 rounded">
                     <span className="text-sm">dLAI:</span>
@@ -382,7 +382,7 @@ export const ConceptsView: React.FC = () => {
               {currentDayData && (
                 <div className="mt-2 text-xs bg-red-50 p-2 rounded">
                   Esempio: DTU={currentDayData.DTU_Flow.toFixed(1)}°C·d, 
-                  dB={currentDayData.dB_Flow.toFixed(1)} kg/ha
+                  dB={currentDayData.dB_Flow.toFixed(1)} g/m²
                 </div>
               )}
             </div>
@@ -488,7 +488,7 @@ export const ConceptsView: React.FC = () => {
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Biomassa Totale</div>
                   <div className="text-lg font-bold text-red-600">
-                    {simulationResults[Math.min(currentDay, simulationResults.length - 1)]?.B.toFixed(0) || '0'} kg/ha
+                    {simulationResults[Math.min(currentDay, simulationResults.length - 1)]?.B.toFixed(0) || '0'} g/m²
                   </div>
                   <div className="text-xs text-gray-500">Limitata dalla radiazione intercettata</div>
                 </div>

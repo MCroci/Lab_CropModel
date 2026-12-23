@@ -15,7 +15,7 @@ const CROP_PRESETS: Record<string, Partial<CropParams>> = {
   },
   'mais': {
     Tbase: 10, tuHAR: 1600, LAI0: 0.015, LAIMX: 6, ALPHA: 0.025,
-    SENRATE: 0.03, frEMR: 0.05, frBLS: 0.7, KPAR: 0.65, RUE: 3.8,
+    SENRATE: 0.03, frEMR: 0.05, frBLS: 0.7, KPAR: 0.65, RUE: 3.5, // RUE: Soltani & Sinclair (2012), Tab. 1.1
     TBRUE: 10, TP1RUE: 22, TP2RUE: 32, TCRUE: 45, WSSG: 0.25, B0: 0
   },
   'frumento': {
@@ -54,9 +54,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
   // Rileva quale preset corrisponde ai parametri attuali (per mostrarlo nel Select)
   useEffect(() => {
     const currentPreset = Object.entries(CROP_PRESETS).find(([_, preset]) => {
-      return preset.Tbase === cropParams.Tbase && 
-             preset.RUE === cropParams.RUE &&
-             preset.KPAR === cropParams.KPAR;
+      return preset.Tbase === cropParams.Tbase; // come getCurrentCropSowingDay
     });
     if (currentPreset) {
       setSelectedPreset(currentPreset[0]);

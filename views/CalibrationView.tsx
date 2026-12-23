@@ -2,9 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { ResponsiveContainer, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Cell, Legend, LineChart, Line, ReferenceLine } from 'recharts';
 import { Card, Button, Slider } from '../components/UI';
 import { useSimulation } from '../context/SimulationContext';
-import { CalibrationResult, SensitivityResult, CropParams } from '../types';
-import { makeWeather, simulateCrop } from '../services/cropModel';
-import { DailyWeather } from '../types';
+import { CalibrationResult, SensitivityResult, CropParams, DailyWeather, SoilParams } from '../types';
+import { biomassRMSE, simulateCropAndWater } from '../services/cropModel';
 import { MathFormula } from '../components/MathFormula';
 import { CHART_MARGIN } from '../utils/chartMargins';
 import { CheckCircle2, ArrowRight, BookOpen, Lightbulb } from 'lucide-react';
@@ -12,6 +11,11 @@ import { CheckCircle2, ArrowRight, BookOpen, Lightbulb } from 'lucide-react';
 interface CalibrationViewProps {
   onNavigate?: (tab: string) => void;
 }
+
+/** Condizioni in cui sono state generate le osservazioni: la calibrazione deve usare le stesse. */
+interface Scenario { weather: DailyWeather[]; soil: SoilParams; sowingDay: number; }
+
+const simulate = (s: Scenario, p: CropParams) => simulateCropAndWater(s.weather, p, s.soil, s.sowingDay).crop;
 
 const PARAM_LABELS: Record<string, string> = {
   RUE: 'RUE (g/MJ)',
@@ -21,13 +25,18 @@ const PARAM_LABELS: Record<string, string> = {
 };
 
 export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) => {
-  const { weatherParams, cropParams } = useSimulation();
+  const { dailyWeather, cropParams, soilParams, getCurrentCropSowingDay } = useSimulation();
+  const currentScenario = (): Scenario => ({
+    weather: dailyWeather,
+    soil: soilParams,
+    sowingDay: Math.min(Math.max(1, getCurrentCropSowingDay()), dailyWeather.length)
+  });
 
   // --- Calibration State ---
   const [obsSigma, setObsSigma] = useState(150);
   const [calParam, setCalParam] = useState<string>('RUE');
   const [syntheticObs, setSyntheticObs] = useState<{ day: number, B_obs: number }[] | null>(null);
-  const [syntheticWeather, setSyntheticWeather] = useState<DailyWeather[] | null>(null);
+  const [obsScenario, setObsScenario] = useState<Scenario | null>(null);
   const [trueParamValue, setTrueParamValue] = useState<number | null>(null);
   const [calResults, setCalResults] = useState<CalibrationResult[]>([]);
   const [isCalibrating, setIsCalibrating] = useState(false);
@@ -41,11 +50,11 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
   const step1Done = !!syntheticObs;
   const step2Done = calResults.length > 0;
 
-  // 1. Generate Observations (usa stessa weather per calibrazione)
+  // 1. Generate Observations (meteo, suolo e semina correnti)
   const handleMakeObs = () => {
-    const w = makeWeather(weatherParams);
-    setSyntheticWeather(w);
-    const res = simulateCrop(w, cropParams);
+    const scenario = currentScenario();
+    setObsScenario(scenario);
+    const res = simulate(scenario, cropParams);
     const trueVal = cropParams[calParam as keyof CropParams] as number;
     setTrueParamValue(trueVal);
 
@@ -60,10 +69,9 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
     setCalResults([]);
   };
 
-  // 2. Run Calibration (Grid Search) - usa stessa weather delle osservazioni
+  // 2. Run Calibration (Grid Search) - stesso scenario delle osservazioni
   const handleRunCal = () => {
-    if (!syntheticObs) return;
-    const w = syntheticWeather ?? makeWeather(weatherParams);
+    if (!syntheticObs || !obsScenario) return;
     setIsCalibrating(true);
     setTimeout(() => {
       let grid: number[] = [];
@@ -79,18 +87,8 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
 
       const results: CalibrationResult[] = grid.map(val => {
         const p = { ...base, [calParam]: val } as CropParams;
-        const sim = simulateCrop(w, p);
-        let sse = 0;
-        let count = 0;
-        sim.forEach((s, idx) => {
-          if (idx < syntheticObs.length) {
-            const obsVal = syntheticObs[idx].B_obs;
-            sse += Math.pow(s.B - obsVal, 2);
-            count++;
-          }
-        });
-        const rmse = Math.sqrt(sse / count);
-        return { param: calParam, value: val, RMSE: rmse, B_final: sim[sim.length - 1].B };
+        const sim = simulate(obsScenario, p);
+        return { param: calParam, value: val, RMSE: biomassRMSE(sim, syntheticObs), B_final: sim[sim.length - 1].B };
       });
 
       setCalResults(results);
@@ -100,12 +98,12 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
 
   // 3. Sensitivity Analysis
   const handleRunSens = () => {
-    const w = makeWeather(weatherParams);
+    const scenario = currentScenario();
     const base = { ...cropParams };
     const span = sensSpan / 100;
     const pars: (keyof CropParams)[] = ["RUE", "KPAR", "LAIMX", "tuHAR", "Tbase", "ALPHA"];
 
-    const baseRun = simulateCrop(w, base);
+    const baseRun = simulate(scenario, base);
     const baseB = baseRun[baseRun.length - 1].B;
 
     const results: SensitivityResult[] = [];
@@ -116,8 +114,8 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
       const vLow = v0 * (1 - span);
       const vHigh = v0 * (1 + span);
 
-      const runLow = simulateCrop(w, { ...base, [pname]: vLow } as CropParams);
-      const runHigh = simulateCrop(w, { ...base, [pname]: vHigh } as CropParams);
+      const runLow = simulate(scenario, { ...base, [pname]: vLow } as CropParams);
+      const runHigh = simulate(scenario, { ...base, [pname]: vHigh } as CropParams);
       const B_low = runLow[runLow.length - 1].B;
       const B_high = runHigh[runHigh.length - 1].B;
 
@@ -141,12 +139,12 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
   }, [calResults]);
 
   const optimalSimSeries = useMemo(() => {
-    if (!optimalResult || !syntheticObs) return null;
-    const w = syntheticWeather ?? makeWeather(weatherParams);
+    if (!optimalResult || !syntheticObs || !obsScenario) return null;
     const p = { ...cropParams, [calParam]: optimalResult.value } as CropParams;
-    const sim = simulateCrop(w, p);
-    return sim.map(s => ({ day: s.day, B: s.B }));
-  }, [optimalResult, syntheticObs, syntheticWeather, weatherParams, cropParams, calParam]);
+    const sim = simulate(obsScenario, p);
+    // Dopo la maturazione la biomassa resta costante, come nel calcolo del RMSE
+    return syntheticObs.map((o, i) => ({ day: o.day, B: sim[Math.min(i, sim.length - 1)].B }));
+  }, [optimalResult, syntheticObs, obsScenario, cropParams, calParam]);
 
   const biomassChartData = useMemo(() => {
     if (!syntheticObs) return [];
@@ -210,9 +208,9 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
               La calibrazione cerca il parametro che <strong>minimizza</strong> il RMSE.
             </p>
             <div className="text-lg">
-              <MathFormula formula="\\text{RMSE} = \\sqrt{\\frac{1}{n}\\sum_{i=1}^{n}(B_{obs,i} - B_{sim,i})^2}" display />
+              <MathFormula formula="\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(B_{obs,i} - B_{sim,i})^2}" display />
             </div>
-            <p className="text-xs text-gray-500 mt-2">RMSE è espresso nelle stesse unità della variabile (g/m² o kg/ha).</p>
+            <p className="text-xs text-gray-500 mt-2">RMSE è espresso nelle stesse unità della variabile (qui g/m²).</p>
           </div>
         </div>
       </Card>
@@ -222,6 +220,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
           <p className="text-sm text-gray-600 mb-4">
             Genera "osservazioni" sintetiche (modello con parametro "vero" + rumore gaussiano), 
             poi usa una <strong>Grid Search</strong> per trovare il valore del parametro che minimizza il RMSE.
+            Meteo, suolo e data di semina sono quelli impostati nell'app, anche se caricati da ERA5 o Climate.
           </p>
 
           {trueParamValue != null && (
@@ -250,7 +249,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
                 onChange={e => {
                   setCalParam(e.target.value);
                   setSyntheticObs(null);
-                  setSyntheticWeather(null);
+                  setObsScenario(null);
                   setCalResults([]);
                   setTrueParamValue(null);
                 }}
@@ -265,7 +264,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleMakeObs} variant="secondary">1. Genera Dati Osservati</Button>
+            <Button onClick={handleMakeObs} disabled={dailyWeather.length === 0} variant="secondary">1. Genera Dati Osservati</Button>
             <Button onClick={handleRunCal} disabled={!syntheticObs || isCalibrating}>
               {isCalibrating ? 'Esecuzione...' : '2. Calibra (Trova Minimo)'}
             </Button>
@@ -363,7 +362,7 @@ export const CalibrationView: React.FC<CalibrationViewProps> = ({ onNavigate }) 
             <div className="flex-1 min-w-[200px]">
               <Slider label="Variazione (%)" value={sensSpan} min={5} max={60} step={5} onChange={setSensSpan} />
             </div>
-            <Button onClick={handleRunSens} variant="outline">Esegui Analisi</Button>
+            <Button onClick={handleRunSens} disabled={dailyWeather.length === 0} variant="outline">Esegui Analisi</Button>
           </div>
 
           {sensIndices.length > 0 && (

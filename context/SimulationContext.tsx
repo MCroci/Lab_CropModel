@@ -105,20 +105,9 @@ export const SimulationProvider: React.FC<{ children: ReactNode }> = ({ children
   // Helper per ottenere la data di semina della coltura corrente
   const getCurrentCropSowingDay = useCallback(() => {
     // Identifica quale preset corrisponde ai parametri attuali
-    const cropPresets: Record<string, { Tbase: number; RUE: number; KPAR: number }> = {
-      'generica': { Tbase: 8, RUE: 2.5, KPAR: 0.6 },
-      'mais': { Tbase: 10, RUE: 3.8, KPAR: 0.65 },
-      'frumento': { Tbase: 0, RUE: 2.2, KPAR: 0.5 },
-      'pomodoro': { Tbase: 12, RUE: 2.0, KPAR: 0.7 }
-    };
-    
-    const currentPreset = Object.entries(cropPresets).find(([_, preset]) => {
-      return preset.Tbase === cropParams.Tbase && 
-             preset.RUE === cropParams.RUE &&
-             preset.KPAR === cropParams.KPAR;
-    });
-    
-    const cropId = currentPreset ? currentPreset[0] : 'generica';
+    // shortcut: solo Tbase, così muovere RUE o K non riporta la semina al giorno 1; cambiando Tbase succede ancora, per evitarlo salvare l'id del preset
+    const cropByTbase: Record<number, string> = { 8: 'generica', 10: 'mais', 0: 'frumento', 12: 'pomodoro' };
+    const cropId = cropByTbase[cropParams.Tbase] ?? 'generica';
     return sowingDays[cropId] || sowingDays['generica'] || 1;
   }, [cropParams, sowingDays]);
 
